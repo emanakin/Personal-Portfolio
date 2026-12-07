@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from '@/styles/components/ModelPortfolio.module.css';
 
 const name = 'Emmanuel Akinlosotu';
@@ -7,6 +7,17 @@ const url = 'https://www.emmanuelakinlosotu.com/portfolio';
 const card = '/modeling/emmanuel-akinlosotu-comp-card.pdf';
 const instagram = 'https://www.instagram.com/emxnakin/';
 const photoUrl = (photo) => `/modeling/${photo.file}.jpg`;
+const themeKey = 'emmanuel-model-portfolio-theme';
+const themeScript = `
+  (() => {
+    let saved;
+    try { saved = localStorage.getItem(${JSON.stringify(themeKey)}); } catch {}
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const theme = saved === 'light' || saved === 'dark' ? saved : dark ? 'dark' : 'light';
+    document.documentElement.dataset.portfolioTheme = theme;
+    document.getElementById('portfolio-theme-color')?.setAttribute('content', theme === 'dark' ? '#191715' : '#faf9f6');
+  })();
+`;
 
 const portrait = {
   file: 'front-portrait', label: 'Front portrait',
@@ -76,6 +87,50 @@ function CompCard() {
   );
 }
 
+function ThemeSwitch() {
+  const preference = useRef(null);
+  const [theme, setTheme] = useState(null);
+
+  function applyTheme(value) {
+    document.documentElement.dataset.portfolioTheme = value;
+    document.getElementById('portfolio-theme-color')?.setAttribute('content', value === 'dark' ? '#191715' : '#faf9f6');
+    setTheme(value);
+  }
+
+  useEffect(() => {
+    const device = window.matchMedia('(prefers-color-scheme: dark)');
+    try {
+      const saved = window.localStorage.getItem(themeKey);
+      if (saved === 'light' || saved === 'dark') preference.current = saved;
+    } catch {
+      // Theme controls still work when storage is disabled.
+    }
+    function syncDevice() {
+      applyTheme(preference.current ?? (device.matches ? 'dark' : 'light'));
+    }
+    syncDevice();
+    if (device.addEventListener) {
+      device.addEventListener('change', syncDevice);
+      return () => device.removeEventListener('change', syncDevice);
+    }
+    device.addListener(syncDevice);
+    return () => device.removeListener(syncDevice);
+  }, []);
+
+  function selectTheme(value) {
+    preference.current = value;
+    applyTheme(value);
+    try { window.localStorage.setItem(themeKey, value); } catch {}
+  }
+
+  return (
+    <div className={styles.themeSwitch} role="group" aria-label="Color theme">
+      <button type="button" aria-pressed={theme === 'light'} onClick={() => selectTheme('light')}>Light</button>
+      <button type="button" aria-pressed={theme === 'dark'} onClick={() => selectTheme('dark')}>Dark</button>
+    </div>
+  );
+}
+
 export default function ModelPortfolio() {
   const dialog = useRef(null);
   const [selected, setSelected] = useState(null);
@@ -94,8 +149,8 @@ export default function ModelPortfolio() {
       <Head>
         <title>{`${name} · Model Portfolio`}</title>
         <meta name="description" content={description} />
-        <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#191715" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#faf9f6" id="portfolio-theme-color" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <link rel="canonical" href={url} />
         <meta property="og:type" content="website" />
         <meta property="og:title" content={`${name} · Model Portfolio`} />
@@ -109,6 +164,7 @@ export default function ModelPortfolio() {
       <div className={styles.screen}>
         <header className={styles.bar}>
           <a className={styles.brand} href="/portfolio">Model portfolio</a>
+          <ThemeSwitch />
           <nav aria-label="Portfolio">
             <a href="#photos">Photos</a>
             <a href="#measurements">Measurements</a>
