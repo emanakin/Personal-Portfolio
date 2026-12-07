@@ -11,6 +11,12 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 
 ## Getting Started
 
+The modeling portfolio is available at `/portfolio`. It uses its own layout inside the
+same Next.js project. Edit the measurements and photo selection in
+`src/pages/portfolio.jsx`. After changing either, open the page in Chrome or Edge,
+choose Print, and save the one-page preview over
+`public/modeling/emmanuel-akinlosotu-comp-card.pdf` with headers and footers disabled.
+
 To start the development server, run one of the following commands:
 
 ```bash

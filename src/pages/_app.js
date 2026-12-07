@@ -8,6 +8,8 @@ import Head from 'next/head';
 faConfig.autoAddCss = false;
 
 export default function App({ Component, pageProps }) {
+  if (Component.standalone) return <Component {...pageProps} />;
+
   return (
     <>
       <Head>
